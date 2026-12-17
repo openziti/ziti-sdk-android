@@ -133,6 +133,10 @@ _________________________
   This library is built with Android Gradle plugin 9, Gradle 9 and ``compileSdk`` 37.
 - Kotlin applications add ``org.jetbrains.kotlinx:kotlinx-coroutines-android`` themselves,
   ``org.openziti.android.Ziti`` is a ``CoroutineScope``.
+- When no identity is enrolled, ``Ziti.init()`` posts a notification that opens the enrollment screen.
+  From Android 13 notifications need the ``POST_NOTIFICATIONS`` permission, which the library declares but the application
+  has to request at runtime. Without it the notification is not shown; the application can start enrollment itself
+  with ``Ziti.getEnrollmentIntent()``.
 - Several of the SDK's dependencies carry the same license and manifest files, the application has to exclude them:
 
 .. code-block:: gradle

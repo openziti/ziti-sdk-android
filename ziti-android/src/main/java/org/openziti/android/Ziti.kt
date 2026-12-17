@@ -168,6 +168,9 @@ object Ziti: CoroutineScope, Logged by ZitiLog() {
                 .build()
 
             app.getSystemService(NotificationManager::class.java)?.apply {
+                if (!areNotificationsEnabled()) {
+                    w("not enrolled, and notifications are blocked: request POST_NOTIFICATIONS or start getEnrollmentIntent()")
+                }
                 notify(null, 0x2171, notification)
             }
         }
