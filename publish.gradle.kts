@@ -34,13 +34,13 @@ plugins.withType<MavenPublishPlugin>().all {
 
         pom {
             name = project.name
-            url = "https://openziti.org"
+            url = "https://github.com/openziti/ziti-sdk-android"
             description = project.description
 
             licenses {
                 license {
                     name = "The Apache Software License, Version 2.0"
-                    url = "http://www.apache.org/licenses/LICENSE-2.0.txt"
+                    url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
                     distribution = "repo"
                 }
             }
@@ -54,8 +54,8 @@ plugins.withType<MavenPublishPlugin>().all {
             }
 
             scm {
-                connection = "scm:git:https://github.com/openziti/ziti-sdk-android"
-                developerConnection = "scm:git:ssh://github.com/openziti/ziti-sdk-android.git"
+                connection = "scm:git:https://github.com/openziti/ziti-sdk-android.git"
+                developerConnection = "scm:git:ssh://git@github.com/openziti/ziti-sdk-android.git"
                 url = "https://github.com/openziti/ziti-sdk-android"
             }
         }
