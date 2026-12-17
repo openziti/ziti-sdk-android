@@ -18,18 +18,23 @@ package org.openziti.android
 
 import android.app.Activity
 import android.content.Intent
+import android.os.Bundle
 
 class EnrollmentActivity : Activity() {
 
     val SELECT_ENROLLMENT_JWT = 0x1234
 
-    override fun onStart() {
-        super.onStart()
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
 
-        val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-            type = "*/*"
+        // only on first creation: onStart runs again when the picker returns,
+        // and a recreated activity still gets the result of the picker it started
+        if (savedInstanceState == null) {
+            val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                type = "*/*"
+            }
+            startActivityForResult(intent, SELECT_ENROLLMENT_JWT)
         }
-        startActivityForResult(intent, SELECT_ENROLLMENT_JWT)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
