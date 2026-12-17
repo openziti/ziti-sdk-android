@@ -121,9 +121,8 @@ Note:
 
 Android Support
 ---------------
-Easiest way to start developing on Android with Ziti is to create your repo from
-our `template project <https://github.com/openziti/ziti-android-app#readme>`_
-or just look at the code for inspiration.
+The `sample application <sample/README.md>`_ in this repository shows the library at work:
+enrollment, and HTTP requests over a Ziti service with OkHttp.
 
 Identities are kept in the Android KeyStore (see Enrollment_), and ``Ziti.init()`` loads them from it.
 

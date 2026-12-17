@@ -18,6 +18,7 @@ plugins {
     alias(libs.plugins.nexus.publish)
 
     alias(libs.plugins.android.lib) apply false
+    alias(libs.plugins.android.app) apply false
     // the Kotlin compiler for AGP's built-in Kotlin support: it must read the metadata of the Ziti SDK
     alias(libs.plugins.kotlin.android) apply false
 }

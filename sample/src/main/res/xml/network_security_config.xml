@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- the request to wttr.ziti is plain HTTP: it goes over Ziti, which encrypts it end to end -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">wttr.ziti</domain>
+    </domain-config>
+</network-security-config>

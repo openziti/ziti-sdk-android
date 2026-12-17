@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Ziti SampleApp</string>
+    <string name="enroll_ziti">Enroll</string>
+    <string name="load_weather">Load the weather</string>
+</resources>
