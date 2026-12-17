@@ -125,6 +125,7 @@ The `sample application <sample/README.md>`_ in this repository shows the librar
 enrollment, and HTTP requests over a Ziti service with OkHttp.
 
 Identities are kept in the Android KeyStore (see Enrollment_), and ``Ziti.init()`` loads them from it.
+Activities can call ``Ziti.init()`` in every ``onCreate``: it only loads the identities while none of them is loaded.
 
 Setting up an application
 _________________________

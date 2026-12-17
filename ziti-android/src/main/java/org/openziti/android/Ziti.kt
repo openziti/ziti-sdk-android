@@ -104,41 +104,24 @@ object Ziti: CoroutineScope, Logged by ZitiLog() {
     @JvmStatic
     fun getDnsResolver(): DNSResolver = Impl.getDNSResolver()
 
+    private var started = false
+
+    /**
+     * Loads the identities from the key store, or posts the "not enrolled" notification when there are none.
+     * Activities can call it in every `onCreate`: the identities are only loaded while none of them is.
+     */
     @JvmStatic
+    @Synchronized
     fun init(ctx: Context, seamless: Boolean = true) {
-        this.app = ctx.applicationContext as Application
+        if (!started) {
+            start(ctx)
+            started = true
+        }
 
-        app.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(ZitiNotificationChannel, Ziti, NotificationManager.IMPORTANCE_HIGH)
-        )
-
-        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks{
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-            override fun onActivityStarted(activity: Activity) {}
-            override fun onActivityResumed(activity: Activity) {
-                currentActivity = activity
-            }
-
-            override fun onActivityPaused(activity: Activity) {
-                if (activity == currentActivity) currentActivity = null
-            }
-
-            override fun onActivityStopped(activity: Activity) {
-                if (activity == currentActivity) currentActivity = null
-            }
-
-            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-            override fun onActivityDestroyed(activity: Activity) {}
-        })
-
-        val appId = app.packageName
-        val appVer = getAppVersion()
-        org.openziti.Ziti.setApplicationInfo(appId, appVer)
-
-        keyStore = KeyStore.getInstance("AndroidKeyStore")
-        keyStore.load(null)
-
-        zitiPref = app.getSharedPreferences("ziti", Context.MODE_PRIVATE)
+        if (tracked.keys.any { it in Impl.getContexts() }) {
+            d("identities are already loaded")
+            return
+        }
 
         // the SDK loads an identity for each of these, in this order
         val aliases = keyStore.aliases().toList().filter { isZitiAlias(it) }
@@ -174,6 +157,42 @@ object Ziti: CoroutineScope, Logged by ZitiLog() {
                 notify(null, 0x2171, notification)
             }
         }
+    }
+
+    private fun start(ctx: Context) {
+        this.app = ctx.applicationContext as Application
+
+        app.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+            NotificationChannel(ZitiNotificationChannel, Ziti, NotificationManager.IMPORTANCE_HIGH)
+        )
+
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks{
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityResumed(activity: Activity) {
+                currentActivity = activity
+            }
+
+            override fun onActivityPaused(activity: Activity) {
+                if (activity == currentActivity) currentActivity = null
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                if (activity == currentActivity) currentActivity = null
+            }
+
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
+
+        val appId = app.packageName
+        val appVer = getAppVersion()
+        org.openziti.Ziti.setApplicationInfo(appId, appVer)
+
+        keyStore = KeyStore.getInstance("AndroidKeyStore")
+        keyStore.load(null)
+
+        zitiPref = app.getSharedPreferences("ziti", Context.MODE_PRIVATE)
     }
 
     fun identityEvents(): LiveData<IdentityEvent> = identityEvent
