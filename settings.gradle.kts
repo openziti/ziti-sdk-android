@@ -31,3 +31,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ziti-android"
 include("ziti-android")
+include("sample")
