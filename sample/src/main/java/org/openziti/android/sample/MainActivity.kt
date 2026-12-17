@@ -103,8 +103,15 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onResponse(call: Call, response: Response) {
-                val body = response.use {
-                    if (it.isSuccessful) it.body.string() else "HTTP ${it.code}"
+                // reading the body can still fail; OkHttp only logs what onResponse throws
+                val body = try {
+                    response.use {
+                        if (it.isSuccessful) it.body.string() else "HTTP ${it.code}"
+                    }
+                } catch (e: IOException) {
+                    Log.w("sample", "reading the response failed: $e", e)
+                    showEx(e)
+                    return
                 }
                 resultText.post {
                     resultText.text = body
