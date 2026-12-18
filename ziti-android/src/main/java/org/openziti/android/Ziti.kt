@@ -109,6 +109,9 @@ object Ziti: CoroutineScope, Logged by ZitiLog() {
     /**
      * Loads the identities from the key store, or posts the "not enrolled" notification when there are none.
      * Activities can call it in every `onCreate`: the identities are only loaded while none of them is.
+     * An identity added with [enrollZiti] is loaded when it is enrolled. An identity the app writes into the key store
+     * itself is not loaded by a later call while any identity is loaded, only on the next start of the process.
+     * An identity that fails to load is logged and skipped, together with the identities the SDK would load after it.
      */
     @JvmStatic
     @Synchronized
@@ -123,20 +126,24 @@ object Ziti: CoroutineScope, Logged by ZitiLog() {
             return
         }
 
-        // the SDK loads an identity for each of these, in this order
+        // the SDK loads an identity for each of these, in this order, and stops at the first one it fails to load
         val aliases = keyStore.aliases().toList().filter { isZitiAlias(it) }
         val loadedBefore = Impl.getContexts().toSet()
-        val ctxList = Impl.init(keyStore, seamless)
+        val error = runCatching { Impl.init(keyStore, seamless) }.exceptionOrNull()
 
-        val loaded = ctxList.filter { it !in loadedBefore }
-        if (loaded.size != aliases.size) {
+        val loaded = Impl.getContexts().filter { it !in loadedBefore }
+        if (error != null) {
+            e("failed to load identity[${aliases.getOrNull(loaded.size)}], the identities after it are not loaded", error)
+        }
+        val matched = if (error == null) loaded.size == aliases.size else loaded.size < aliases.size
+        if (!matched) {
             w("loaded ${loaded.size} identities for ${aliases.size} key store entries, can not tell which is which")
         }
         for ((i, c) in loaded.withIndex()) {
-            track(c, aliases.getOrNull(i).takeIf { loaded.size == aliases.size })
+            track(c, aliases.getOrNull(i).takeIf { matched })
         }
 
-        if (ctxList.isEmpty()) {
+        if (Impl.getContexts().isEmpty()) {
             val builder =
                 Notification.Builder(app, ZitiNotificationChannel)
 
