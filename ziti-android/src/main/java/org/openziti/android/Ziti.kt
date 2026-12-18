@@ -104,8 +104,69 @@ object Ziti: CoroutineScope, Logged by ZitiLog() {
     @JvmStatic
     fun getDnsResolver(): DNSResolver = Impl.getDNSResolver()
 
+    private var started = false
+
+    /**
+     * Loads the identities from the key store, or posts the "not enrolled" notification when there are none.
+     * Activities can call it in every `onCreate`: the identities are only loaded while none of them is.
+     * An identity added with [enrollZiti] is loaded when it is enrolled. An identity the app writes into the key store
+     * itself is not loaded by a later call while any identity is loaded, only on the next start of the process.
+     * An identity that fails to load is logged and skipped, together with the identities the SDK would load after it.
+     */
     @JvmStatic
+    @Synchronized
     fun init(ctx: Context, seamless: Boolean = true) {
+        if (!started) {
+            start(ctx)
+            started = true
+        }
+
+        if (tracked.keys.any { it in Impl.getContexts() }) {
+            d("identities are already loaded")
+            return
+        }
+
+        // the SDK loads an identity for each of these, in this order, and stops at the first one it fails to load
+        val aliases = keyStore.aliases().toList().filter { isZitiAlias(it) }
+        val loadedBefore = Impl.getContexts().toSet()
+        val error = runCatching { Impl.init(keyStore, seamless) }.exceptionOrNull()
+
+        val loaded = Impl.getContexts().filter { it !in loadedBefore }
+        if (error != null) {
+            e("failed to load identity[${aliases.getOrNull(loaded.size)}], the identities after it are not loaded", error)
+        }
+        val matched = if (error == null) loaded.size == aliases.size else loaded.size < aliases.size
+        if (!matched) {
+            w("loaded ${loaded.size} identities for ${aliases.size} key store entries, can not tell which is which")
+        }
+        for ((i, c) in loaded.withIndex()) {
+            track(c, aliases.getOrNull(i).takeIf { matched })
+        }
+
+        if (Impl.getContexts().isEmpty()) {
+            val builder =
+                Notification.Builder(app, ZitiNotificationChannel)
+
+            val notification = builder
+                .setSmallIcon(android.R.drawable.stat_sys_warning)
+                .setContentTitle("Ziti Status")
+                .setContentText("Application is not enrolled with Ziti Network")
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        app, 0x7171, getEnrollmentIntent(),
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                .build()
+
+            app.getSystemService(NotificationManager::class.java)?.apply {
+                if (!areNotificationsEnabled()) {
+                    w("not enrolled, and notifications are blocked: request POST_NOTIFICATIONS or start getEnrollmentIntent()")
+                }
+                notify(null, 0x2171, notification)
+            }
+        }
+    }
+
+    private fun start(ctx: Context) {
         this.app = ctx.applicationContext as Application
 
         app.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
@@ -139,41 +200,6 @@ object Ziti: CoroutineScope, Logged by ZitiLog() {
         keyStore.load(null)
 
         zitiPref = app.getSharedPreferences("ziti", Context.MODE_PRIVATE)
-
-        // the SDK loads an identity for each of these, in this order
-        val aliases = keyStore.aliases().toList().filter { isZitiAlias(it) }
-        val loadedBefore = Impl.getContexts().toSet()
-        val ctxList = Impl.init(keyStore, seamless)
-
-        val loaded = ctxList.filter { it !in loadedBefore }
-        if (loaded.size != aliases.size) {
-            w("loaded ${loaded.size} identities for ${aliases.size} key store entries, can not tell which is which")
-        }
-        for ((i, c) in loaded.withIndex()) {
-            track(c, aliases.getOrNull(i).takeIf { loaded.size == aliases.size })
-        }
-
-        if (ctxList.isEmpty()) {
-            val builder =
-                Notification.Builder(app, ZitiNotificationChannel)
-
-            val notification = builder
-                .setSmallIcon(android.R.drawable.stat_sys_warning)
-                .setContentTitle("Ziti Status")
-                .setContentText("Application is not enrolled with Ziti Network")
-                .setContentIntent(
-                    PendingIntent.getActivity(
-                        app, 0x7171, getEnrollmentIntent(),
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-                .build()
-
-            app.getSystemService(NotificationManager::class.java)?.apply {
-                if (!areNotificationsEnabled()) {
-                    w("not enrolled, and notifications are blocked: request POST_NOTIFICATIONS or start getEnrollmentIntent()")
-                }
-                notify(null, 0x2171, notification)
-            }
-        }
     }
 
     fun identityEvents(): LiveData<IdentityEvent> = identityEvent
