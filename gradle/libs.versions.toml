@@ -9,7 +9,7 @@ core-ktx = "1.19.1"
 lazysodium-android = "5.2.0"
 jna = "5.19.1"
 
-ziti = "0.36.0"
+ziti = "0.36.1"
 
 # the sample application
 appcompat = "1.8.0"
